@@ -1,9 +1,18 @@
 from flask import Flask, render_template, request, jsonify
+from flasgger import Swagger
 import pandas as pd
 import pickle
 import os
 
 app = Flask(__name__)
+
+# Swagger config taake /docs par khule
+app.config["SWAGGER"] = {
+    "title": "Sales Prediction API",
+    "uiversion": 3,
+    "specs_route": "/docs/"
+}
+swagger = Swagger(app)
 
 BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
@@ -22,6 +31,37 @@ def home():
 
 @app.route("/predict", methods=["POST"])
 def predict():
+    """
+    Predict Advertising Sales
+    ---
+    tags:
+      - Prediction
+    parameters:
+      - name: body
+        in: body
+        required: true
+        schema:
+          type: object
+          properties:
+            tv:
+              type: number
+              example: 150.0
+            radio:
+              type: number
+              example: 25.0
+            newspaper:
+              type: number
+              example: 20.0
+    responses:
+      200:
+        description: Estimated Sales in units
+        schema:
+          type: object
+          properties:
+            prediction:
+              type: number
+              example: 14.35
+    """
     data = request.get_json()
     input_df = pd.DataFrame([{
         "TV": float(data.get("tv", 0)),
