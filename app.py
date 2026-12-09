@@ -1,24 +1,36 @@
-import streamlit as st
-import numpy as np
+from flask import Flask, render_template, request, jsonify
 import pandas as pd
 import pickle
+import os
 
-st.set_page_config(page_title="Sales Prediction App", page_icon="📺")
-st.title("📺 End-to-End Advertising Sales Prediction")
+app = Flask(__name__)
+
+BASE_DIR = os.path.dirname(os.path.abspath(__file__))
 
 # Load Dataset & Pre-Trained Model
-df = pd.read_csv("Advertising.csv")
-with open("model.pkl", "rb") as f:
+df = pd.read_csv(os.path.join(BASE_DIR, "Advertising.csv"))
+if "Unnamed: 0" in df.columns:
+    df = df.drop(columns=["Unnamed: 0"])
+
+with open(os.path.join(BASE_DIR, "model.pkl"), "rb") as f:
     model = pickle.load(f)
 
-if st.checkbox("Show Dataset Preview"):
-    st.dataframe(df.head())
+@app.route("/")
+def home():
+    preview_data = df.head().to_dict(orient="records")
+    return render_template("index.html", preview=preview_data)
 
-st.subheader("Enter Advertising Budget ($):")
-tv = st.number_input("TV Budget ($)", min_value=0.0, value=150.0, step=10.0)
-radio = st.number_input("Radio Budget ($)", min_value=0.0, value=25.0, step=5.0)
-newspaper = st.number_input("Newspaper Budget ($)", min_value=0.0, value=20.0, step=5.0)
+@app.route("/predict", methods=["POST"])
+def predict():
+    data = request.get_json()
+    input_df = pd.DataFrame([{
+        "TV": float(data.get("tv", 0)),
+        "Radio": float(data.get("radio", 0)),
+        "Newspaper": float(data.get("newspaper", 0))
+    }])
 
-if st.button("Predict Sales"):
-    prediction = model.predict(np.array([[tv, radio, newspaper]]))[0]
-    st.success(f"Estimated Sales: **{prediction:.2f} units**")
+    prediction = model.predict(input_df)[0]
+    return jsonify({"prediction": round(float(prediction), 2)})
+
+if __name__ == "__main__":
+    app.run(debug=True)

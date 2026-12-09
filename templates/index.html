@@ -1,0 +1,82 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Sales Prediction App</title>
+    <style>
+        body { font-family: system-ui, sans-serif; background: #0f172a; color: #f8fafc; display: flex; justify-content: center; padding: 40px 20px; }
+        .card { background: #1e293b; padding: 30px; border-radius: 16px; max-width: 500px; width: 100%; box-shadow: 0 10px 25px rgba(0,0,0,0.3); }
+        h1 { font-size: 1.4rem; margin-bottom: 20px; }
+        label { display: block; margin-top: 15px; font-size: 0.9rem; color: #cbd5e1; }
+        input { width: 100%; padding: 10px; margin-top: 5px; border-radius: 8px; border: 1px solid #334155; background: #0f172a; color: white; box-sizing: border-box; }
+        button { width: 100%; margin-top: 20px; padding: 12px; background: #3b82f6; color: white; border: none; border-radius: 8px; font-size: 1rem; font-weight: bold; cursor: pointer; }
+        button:hover { background: #2563eb; }
+        #result { margin-top: 20px; padding: 15px; background: #064e3b; color: #a7f3d0; border-radius: 8px; display: none; font-weight: bold; }
+        details { margin-bottom: 20px; background: #0f172a; padding: 10px; border-radius: 8px; }
+        table { width: 100%; border-collapse: collapse; margin-top: 10px; font-size: 0.85rem; text-align: left; }
+        th, td { padding: 6px; border-bottom: 1px solid #334155; }
+    </style>
+</head>
+<body>
+    <div class="card">
+        <h1>📺 End-to-End Advertising Sales Prediction</h1>
+
+        <details>
+            <summary style="cursor:pointer;">Show Dataset Preview</summary>
+            <table>
+                <thead>
+                    <tr>
+                        {% for col in preview[0].keys() %}
+                            <th>{{ col }}</th>
+                        {% endfor %}
+                    </tr>
+                </thead>
+                <tbody>
+                    {% for row in preview %}
+                        <tr>
+                            {% for val in row.values() %}
+                                <td>{{ val }}</td>
+                            {% endfor %}
+                        </tr>
+                    {% endfor %}
+                </tbody>
+            </table>
+        </details>
+
+        <label>TV Budget ($)</label>
+        <input type="number" id="tv" value="150" step="10" min="0">
+
+        <label>Radio Budget ($)</label>
+        <input type="number" id="radio" value="25" step="5" min="0">
+
+        <label>Newspaper Budget ($)</label>
+        <input type="number" id="newspaper" value="20" step="5" min="0">
+
+        <button onclick="predictSales()">Predict Sales</button>
+
+        <div id="result"></div>
+    </div>
+
+    <script>
+        async function predictSales() {
+            const payload = {
+                tv: document.getElementById("tv").value,
+                radio: document.getElementById("radio").value,
+                newspaper: document.getElementById("newspaper").value
+            };
+
+            const res = await fetch("/predict", {
+                method: "POST",
+                headers: { "Content-Type": "application/json" },
+                body: JSON.stringify(payload)
+            });
+
+            const data = await res.json();
+            const resultDiv = document.getElementById("result");
+            resultDiv.style.display = "block";
+            resultDiv.innerText = `Estimated Sales: ${data.prediction} units`;
+        }
+    </script>
+</body>
+</html>
